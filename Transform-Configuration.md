@@ -4,26 +4,19 @@ By default configuration is loaded from the project's package.json, however conf
 
 ## ConfigData Object
 
-All transforms receive configuration via `transformOptions.configData`.  The configData object has the following properties:
+All transforms created by `make*Transform()` receive configuration via `transformOptions.configData`.  The configData object has the following properties:
 
 * `configData.config` - The configuration for the transform.
-* `configData.configDir` - The directory the configuration was loaded from; the directory which contains package.json if that's where the config came from, or the directory which contains the file specified in package.json.  This is handy for resolving relative paths.  Note that this field may be null if the configuration is overridden via the `configure()` function.
-* `configData.configFile` - The file the configuration was loaded from.  Note that this field may be null if the configuration is overridden via the `configure()` function.
+* `configData.configDir` - The directory the configuration was loaded from; the directory which contains package.json if that's where the config came from, or the directory which contains the file specified in package.json.  This is handy for resolving relative paths.  Note that this field may be null if the configuration is set programatically.
+* `configData.configFile` - The file the configuration was loaded from.  Note that this field may be null if the configuration is set programatically.
 * `configData.cached` - Since a transform is run once for each file in a project, configuration data is cached using the location of the package.json file as the key.  If this value is true, it means that data was loaded from the cache.
 * `configData.appliesTo` - The `appliesTo` from the configuration, if one was present.  See below.
 
 ## Finding package.json
 
-The default behavior when looking for package.json is to start from the CWD, walk up the
-directory tree until package.json is found, then load the configuration from that file.
+The default behavior when looking for package.json is to start from the current working directory, walk up the directory tree until package.json is found, then load the configuration from that file.
 
-If `options.fromSourceFileDir` is set, then instead the behavior is to start at the source file,
-walk up the directory tree until package.json is found, and try to load configration from that
-file.  If configuration is not found, then we will continue to walk up the tree until we find
-another package.json and will try again, recursively.  This is similar to how
-[browserify-shim](https://github.com/thlorenz/browserify-shim) looks for configuration, and was
-the default in v1.x.  See
-[this issue](https://github.com/benbria/browserify-transform-tools/issues/1) for further details.
+If `options.fromSourceFileDir` is set, then instead the behavior is to start at the source file, walk up the directory tree until package.json is found, and try to load configration from that file.  If configuration is not found, then we will continue to walk up the tree until we find another package.json and will try again, recursively.  This is similar to how [browserify-shim](https://github.com/thlorenz/browserify-shim) looks for configuration, and was the default in browserify-transform-tools v1.x.  See [this issue](https://github.com/benbria/browserify-transform-tools/issues/1) for further details.
 
 ## Loading Configuration from package.json
 
@@ -54,11 +47,13 @@ module.exports = {
 };
 ```
 
-Note this means you can use environment variables to make changes to your configuration.
+Note using a .js file means you can use environment variables to make changes to your configuration.  You can also use .coffee files if you are using the Browserify API, and `require('coffee-script');` before you do your bundle.
 
 ## Specifying Configuration Programatically
 
-If your users are using the browserify API to bundle their apps, then they can specify the configuration by calling into the `configure(config, options)` defined for you on your transform.  This will override any configuration set in package.json.  `configure()` returns a new transform instance and does not modify the existing transform.  If want to modify the configuration on an existing instance, you can call `setConfig()` with the same options.  For example:
+If your users are using the browserify API to bundle their apps, then they can specify the configuration by calling into the `configure(config, options)` on your transform.  This function is created automatically on any transform returned by the `make*Transform()` functions.
+
+`configure()` will override any configuration set in package.json.  `configure()` returns a new transform instance and does not modify the existing transform:
 
 ```JavaScript
 myTransform = require('myTransform').configure(
@@ -66,7 +61,7 @@ myTransform = require('myTransform').configure(
     {configFile: __filename});
 ```
 
-Or:
+If want to modify the configuration on an existing instance, you can call `setConfig()` with the same options.  For example:
 
 ```JavaScript
 myTransform = require('myTransform');
@@ -76,10 +71,8 @@ myTransform.setConfig(
 ```
 
 Both functions take the following options:
-* `options.configFile` - The file where configuration was loaded from.
-* `options.configDir` - The directory containing the configFile (not needed if `options.configFile` is specified).
-
-If `options.configFile` is set, it will be used to set `configData.configFile` and `configData.configDir` in the configuration passed to the transform.
+* `options.configFile` - The file where configuration was loaded from.  Used to set `configData.configFile` and `configData.configDir` in the configuration passed to the transform.
+* `options.configDir` - The directory containing the configFile (not needed if `options.configFile` is specified).  Used to set `configData.configDir` in the configuration passed to the transform.
 
 ## Common Configuration
 
@@ -105,8 +98,7 @@ This will make `soupify` apply to all '.js' files, and only to '.js' files, rega
 
 * `appliesTo.regex` - A regex or a list of regexes.  If any regex matches the full path of the file, then the file will be processed, otherwise not.
 
-The `appliesTo` key will be stripped from the configuration before being passed to your transform,
-although it is available in the `configData` if you need it for some reason.  Note that
+The `appliesTo` key will be stripped from the configuration before being passed to your transform (although it is available in the `configData` if you need it for some reason.)  Note that
 `appliesTo` will override the `includeExtensions` and `excludeExtensions` provided to any of the
 `make*Transform()` functions.
 
@@ -127,6 +119,12 @@ transformTools.loadTransformConfig('myTransform', file, function(err, configData
 Or synchronously via:
 
 ```JavaScript
-var configData = transformTools.loadTransformConfigSync(...)
+var configData = transformTools.loadTransformConfigSync(...);
 ```
 
+There is also a `skipFile()` function available for deciding whether or not you should process a file, based on the current configuration:
+
+```JavaScript
+    var configData = transformTools.loadTransformConfigSync(...);
+    var shouldSkipFile = transformTools.skipFile(filename, configData);
+```
