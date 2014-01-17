@@ -1,1 +1,1 @@
-Welcome to the browserify-transform-tools wiki!
+* [[Transform Configuration]] - Documentation about how a transform loads configuration.
