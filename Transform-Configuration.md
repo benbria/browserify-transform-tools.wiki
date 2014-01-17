@@ -112,4 +112,21 @@ although it is available in the `configData` if you need it for some reason.  No
 
 ## Loading Configuration Manually
 
-If you're not using one of the `make*Transform()` functions, you can still use browserify-transform-tools to load configuration.
+If you are writing your own transform which doesn't use a `make*Transform()` function, you can still use browserify-transform-tools to load configuration from package.json:
+
+```JavaScript
+var transformTools = require('browserify-transform-tools');
+
+transformTools.loadTransformConfig('myTransform', file, function(err, configData) {
+    var config = configData.config;
+    var configDir = configData.configDir;
+    ...
+});
+```
+
+Or synchronously via:
+
+```JavaScript
+var configData = transformTools.loadTransformConfigSync(...)
+```
+
