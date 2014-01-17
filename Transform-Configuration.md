@@ -1,0 +1,115 @@
+All `make*Transform()` functions will automatically load configuration for your transform and make it available via `transformOptions.config` (and through the more detailed `transformOptions.configData`.)
+
+By default configuration is loaded from the project's package.json, however configuration can also be configured programatically for users which are using the [Browserify API](https://github.com/substack/node-browserify#api-example).
+
+## ConfigData Object
+
+All transforms receive configuration via `transformOptions.configData`.  The configData object has the following properties:
+
+* `configData.config` - The configuration for the transform.
+* `configData.configDir` - The directory the configuration was loaded from; the directory which contains package.json if that's where the config came from, or the directory which contains the file specified in package.json.  This is handy for resolving relative paths.  Note that this field may be null if the configuration is overridden via the `configure()` function.
+* `configData.configFile` - The file the configuration was loaded from.  Note that this field may be null if the configuration is overridden via the `configure()` function.
+* `configData.cached` - Since a transform is run once for each file in a project, configuration data is cached using the location of the package.json file as the key.  If this value is true, it means that data was loaded from the cache.
+* `configData.appliesTo` - The `appliesTo` from the configuration, if one was present.  See below.
+
+## Finding package.json
+
+The default behavior when looking for package.json is to start from the CWD, walk up the
+directory tree until package.json is found, then load the configuration from that file.
+
+If `options.fromSourceFileDir` is set, then instead the behavior is to start at the source file,
+walk up the directory tree until package.json is found, and try to load configration from that
+file.  If configuration is not found, then we will continue to walk up the tree until we find
+another package.json and will try again, recursively.  This is similar to how
+[browserify-shim](https://github.com/thlorenz/browserify-shim) looks for configuration, and was
+the default in v1.x.  See
+[this issue](https://github.com/benbria/browserify-transform-tools/issues/1) for further details.
+
+## Loading Configuration from package.json
+
+Once package.json is found, configuration is loaded by finding a key in the package.json with the same name as your transform.  For example, for a "unbluify" transform, you might set up your package.json to look like:
+
+```JavaScript
+{
+    "name": "myProject",
+    "version": "1.0.0",
+    ...
+    "unbluify": {"newColor": "red"}
+}
+```
+
+Or alternatively you can set the "unbluify" key to be a js or JSON file:
+
+```JavaScript
+{
+    "unbluify": "unbluifyConfig.js"
+}
+```
+
+And then configuration will be loaded from that file:
+
+```JavaScript
+module.exports = {
+    newColor: "red"
+};
+```
+
+Note this means you can use environment variables to make changes to your configuration.
+
+## Specifying Configuration Programatically
+
+If your users are using the browserify API to bundle their apps, then they can specify the configuration by calling into the `configure(config, options)` defined for you on your transform.  This will override any configuration set in package.json.  `configure()` returns a new transform instance and does not modify the existing transform.  If want to modify the configuration on an existing instance, you can call `setConfig()` with the same options.  For example:
+
+```JavaScript
+myTransform = require('myTransform').configure(
+    {colorFile: './colors.json'},
+    {configFile: __filename});
+```
+
+Or:
+
+```JavaScript
+myTransform = require('myTransform');
+myTransform.setConfig(
+    {colorFile: './colors.json'},
+    {configFile: __filename});
+```
+
+Both functions take the following options:
+* `options.configFile` - The file where configuration was loaded from.
+* `options.configDir` - The directory containing the configFile (not needed if `options.configFile` is specified).
+
+If `options.configFile` is set, it will be used to set `configData.configFile` and `configData.configDir` in the configuration passed to the transform.
+
+## Common Configuration
+
+All modules that rely on browserify-transform-tools can contain a configuration item called
+'appliesTo'.  This will configure what files the transform will be applied to.  For example,
+users of the "soupify" transform might add the following to their package.json:
+
+```JavaScript
+"soupify": {
+    "appliesTo": {"includeExtensions": [".js"]}
+}
+```
+
+This will make `soupify` apply to all '.js' files, and only to '.js' files, regardless of what was specified in the transform's options.
+
+`appliesTo` should include exactly one of the following:
+
+* `appliesTo.includeExtensions` - A list of extensions to process.  If this option is not specified, then all extensions will be processed.  If this option is specified, then any file with an extension not in this list will skipped.
+
+* `appliesTo.excludeExtensions` - A list of extensions which will not be processed.  e.g. "['.coffee', '.jade']"
+
+* `appliesTo.files` - A list of paths, relative to the configuration file, of files which should be transformed.  Only these files will be transformed.  This is handy for transforms like [includify](https://github.com/benbria/includify) which you typically only apply to one or two files in your project; defining this will typically speed up your bundle time, since you no longer are running the transform on all the files in your project.
+
+* `appliesTo.regex` - A regex or a list of regexes.  If any regex matches the full path of the file, then the file will be processed, otherwise not.
+
+The `appliesTo` key will be stripped from the configuration before being passed to your transform,
+although it is available in the `configData` if you need it for some reason.  Note that
+`appliesTo` will override the `includeExtensions` and `excludeExtensions` provided to any of the
+`make*Transform()` functions.
+
+## Loading Configuration Manually
+
+If you're not using one of the `make*Transform()` functions, you can still use browserify-transform-tools to load configuration.
