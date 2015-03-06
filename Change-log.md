@@ -1,3 +1,6 @@
+## v1.3.3
+* Fix broken configuration loading.
+
 ## v1.3.2
 * Update dependencies.
 
