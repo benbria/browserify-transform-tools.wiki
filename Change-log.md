@@ -1,3 +1,9 @@
+## v1.3.2
+* Update dependencies.
+
+## v1.3.1
+* Add support for passing transform configuration directly via browserify.
+
 ## v1.2.0
 * Default behavior for [finding package.json](https://github.com/benbria/browserify-transform-tools/wiki/Transform-Configuration#finding-packagejson) has changed.  browserify-transform-tools now searches from the cwd instead of from the parent directory of the source file being transformed.
 * Users of transforms generated with browserify-transform-tools can now [pick which extensions and files](https://github.com/benbria/browserify-transform-tools/wiki/Transform-Configuration#common-configuration) the transform will apply to.
