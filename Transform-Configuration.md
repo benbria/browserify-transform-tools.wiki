@@ -1,6 +1,6 @@
 All `make*Transform()` functions will automatically load configuration for your transform and make it available via `transformOptions.config` (and through the more detailed `transformOptions.configData`.)
 
-Configuration is taken first from data passed via options from [browserify](https://github.com/substack/node-browserify#btransformtr-opts) (either from `b.transform(tr, opts`) or from the command line.  If such configuration cannot be found, the configuration is loaded from package.json.
+Configuration is taken first from data passed via options from [browserify](https://github.com/substack/node-browserify#btransformtr-opts) (either from `b.transform(tr, opts`) or from the command line.  Configuration is then loaded from package.json.  If configuration is found in both package.json and in data passed programatically, then keys from the programatic configuartion are copied over top of the configuration from package.json.
 
 ## ConfigData Object
 
